@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Accident Memory Study</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--border:#d1d5db;--accent:#1f4e79;--danger:#8a1f11;--soft:#eef5ff;--ok:#166534}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}.wrap{max-width:1100px;margin:0 auto;padding:28px 18px 50px}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.06);margin:18px 0}h1,h2,h3{line-height:1.15;margin:0 0 14px}h1{font-size:2rem}h2{font-size:1.4rem;margin-top:22px}h3{font-size:1.1rem;margin-top:18px}p{margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:.92rem}.tiny{font-size:.78rem}label{display:block;font-weight:700;margin:14px 0 6px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font:inherit;background:#fff}textarea{min-height:130px;resize:vertical}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:end}@media(max-width:760px){.row,.row3{grid-template-columns:1fr}}.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}button,.buttonLike{border:0;background:var(--accent);color:#fff;padding:11px 16px;border-radius:10px;cursor:pointer;font-weight:700;font-size:1rem;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button.secondary{background:#374151}button.light{background:#e5e7eb;color:#111827}button.warn{background:var(--danger)}button:disabled{opacity:.55;cursor:not-allowed}.notice{border-left:5px solid var(--accent);background:var(--soft);padding:14px;border-radius:10px}.success{border-left-color:var(--ok);background:#ecfdf5}.dangerBox{border-left-color:var(--danger);background:#fff1f2}video{width:100%;max-height:62vh;background:#111827;border-radius:12px;border:1px solid var(--border)}.hidden{display:none!important}.progress{display:flex;gap:8px;margin:18px 0}.dot{flex:1;height:8px;background:#e5e7eb;border-radius:999px}.dot.active{background:var(--accent)}.radioGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}@media(max-width:760px){.radioGrid{grid-template-columns:1fr}}.choice{border:1px solid var(--border);border-radius:10px;padding:10px;font-weight:400;background:#fff}.choice input{width:auto;margin-right:8px}.checkline{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:12px;margin:12px 0;background:#fff}.checkline input{width:auto;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.92rem}th,td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}th{background:#f3f4f6}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media(max-width:900px){.grid2{grid-template-columns:1fr}}canvas{width:100%;max-width:100%;background:#fff;border:1px solid var(--border);border-radius:12px}.pill{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:4px 9px;margin:2px 5px 2px 0;background:#fff}.modalBackdrop{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}.modal{max-width:440px;width:100%;background:#fff;border-radius:14px;border:1px solid var(--border);padding:22px;box-shadow:0 16px 40px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"><div class="card"><h1>Traffic Accident Memory Study</h1><p>Loading study...</p></div></div></div>
+<div id="modalRoot"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+(function(){
+'use strict';
+const VIDEOS=['Video1.mp4','Video2.mp4','Video3.mp4'];
+const CONDITIONS=[{key:'smashed',phrase:'smashed into'},{key:'collided',phrase:'collided with'},{key:'bumped',phrase:'bumped into'},{key:'hit',phrase:'hit'},{key:'contacted',phrase:'contacted'}];
+const STORAGE_KEY='lp_memory_study_results_v8';
+const ADMIN_CODE='researcher';
+
+// Shared results database configuration.
+// 1) Create a Supabase project and table called experiment_results.
+// 2) Replace the two placeholder values below with your project URL and anon key.
+// 3) If these are left blank, the experiment falls back to this browser only.
+
+const SUPABASE_URL='https://qxwofsrcuyfilodavqmu.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_faS_vu9j7-72AuDhiuY8Lw_PwRDowir';
+const SUPABASE_TABLE='experiment_results';
+const STUDY_CODE='traffic_accident_memory_study_v8';
+
+const KMH_PER_MPH=1.609344;
+let researcherUnlocked=false, pendingAction='results';
+const app=document.getElementById('app'), modalRoot=document.getElementById('modalRoot');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uuid=()=> 'P-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();
+const todayString=()=>new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+let state=freshState();
+function freshState(){return{participantId:uuid(),participantName:'',group:'',ageGroup:'',consentDate:todayString(),parentConsentConfirmed:false,condition:null,trial:0,responses:[],videoEnded:false};}
+function card(title,body){app.innerHTML=`<div class="card"><h1>${title}</h1>${body}</div>`;}
+function cloudReady(){return Boolean(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase);}
+function cloud(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
+async function getResults(){
+ if(cloudReady()){
+  const {data,error}=await cloud().from(SUPABASE_TABLE).select('data').eq('study_code',STUDY_CODE).order('created_at',{ascending:true});
+  if(error){alert('Could not load shared results: '+error.message);return [];}
+  return (data||[]).map(row=>row.data).filter(Boolean);
+ }
+ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return[]}
+}
+async function saveResults(rows){
+ if(cloudReady()){
+  const {error}=await cloud().from(SUPABASE_TABLE).delete().eq('study_code',STUDY_CODE);
+  if(error){alert('Could not clear shared results: '+error.message);return;}
+  if(rows.length){
+   const {error:insertError}=await cloud().from(SUPABASE_TABLE).insert(rows.map(session=>({study_code:STUDY_CODE,participant_id:session.participantId,group_name:session.group,condition_key:session.conditionKey,data:session})));
+   if(insertError)alert('Could not rewrite shared results: '+insertError.message);
+  }
+  return;
+ }
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(rows));
+}
+async function addResult(session){
+ if(cloudReady()){
+  const {error}=await cloud().from(SUPABASE_TABLE).insert([{study_code:STUDY_CODE,participant_id:session.participantId,group_name:session.group,condition_key:session.conditionKey,data:session}]);
+  if(error){alert('Could not save to the shared database: '+error.message);throw error;}
+  return;
+ }
+ const rows=await getResults();rows.push(session);await saveResults(rows);
+}
+function randomCondition(){return CONDITIONS[Math.floor(Math.random()*CONDITIONS.length)];}
+
+function renderConsent(){state=freshState();researcherUnlocked=false;modalRoot.innerHTML='';card('Participant consent',`
+<p>Dear participant,</p>
+<p>Thank you for showing interest in joining our research. This form contains details of the study to be conducted. If you wish to take part, you are required to confirm your consent before beginning.</p>
+<h2>The aim of the study is to investigate:</h2>
+<p>how people remember details from short video clips of road traffic incidents.</p>
+<h2>The process is:</h2>
+<p>You will watch three short video clips. After each clip, you will answer questions about what you saw. Some questions will ask you to describe the event in your own words, and some will ask you to estimate or identify details from the clip. You should answer honestly based on your memory. You should not discuss the clips or questions with anyone else during the study.</p>
+<h2>Participation details</h2>
+<div class="row"><div><label>Date</label><input id="consentDate" value="${esc(state.consentDate)}" readonly></div><div><label>Approximate time required</label><input value="10–15 minutes" readonly></div></div>
+<h2>In conducting this study, I/we promise that:</h2>
+<ul>
+<li>your identity will remain anonymous in the final results;</li>
+<li>personal data will remain confidential during and after the class practical;</li>
+<li>you may withdraw yourself and your data at any time;</li>
+<li>all responses will be destroyed after the research has concluded and the results have been analysed;</li>
+<li>the findings will be shared with you after the results have been analysed.</li>
+</ul>
+<h2>Research contact</h2>
+<div class="row"><div><label for="researcherName">Researcher name</label><input id="researcherName" type="text" placeholder="Enter researcher name"></div><div><label for="researcherContact">Contact point</label><input id="researcherContact" type="text" placeholder="Enter contact point"></div></div>
+<h2>Statement of understanding</h2>
+<div class="checkline"><input id="consentAgree" type="checkbox"><label for="consentAgree" style="margin:0;font-weight:400">I understand the nature of this study and agree to my voluntary participation and the use of my data by the researchers.</label></div>
+<div class="checkline"><input id="parentConsent" type="checkbox"><label for="parentConsent" style="margin:0;font-weight:400">Parent/guardian consent has been collected where required.</label></div>
+<div class="btns"><button onclick="continueFromConsent()">Continue</button><button class="light" onclick="requestResearcherAccess('results')">Researcher: access results</button></div>`);}
+window.renderConsent=renderConsent;
+window.continueFromConsent=function(){
+ if(!$('consentAgree').checked){alert('Please confirm consent before continuing.');return;}
+ state.consentDate=$('consentDate').value;
+ state.parentConsentConfirmed=$('parentConsent').checked;
+ state.researcherName=($('researcherName').value||'').trim();
+ state.researcherContact=($('researcherContact').value||'').trim();
+ renderStart();
+};
+
+function renderStart(){card('Traffic Accident Memory Study',`
+<div class="notice"><p><strong>Instructions:</strong> You will watch three short traffic accident videos. Watch carefully. After each video, answer the questions without talking to anyone else.</p></div>
+<label for="participantName">Participant name</label><input id="participantName" type="text" placeholder="Enter your name" autocomplete="name" value="${esc(state.participantName)}">
+<label for="group">Group</label><input id="group" type="text" placeholder="e.g. G11 Psychology" autocomplete="off" value="${esc(state.group)}">
+<label for="ageGroup">Age group</label><select id="ageGroup"><option value="">Select...</option>${['Under 16','16-17','18+'].map(x=>`<option ${state.ageGroup===x?'selected':''}>${x}</option>`).join('')}</select>
+<div style="margin-top:16px"><button class="light" onclick="openResearcherControls()" type="button">🔒 Researcher controls</button></div>
+<div id="researcherSetup" class="notice hidden" style="margin-top:16px"><h3>Researcher controls</h3><label for="conditionOverride">Verb condition</label><select id="conditionOverride"><option value="auto">Automatic random assignment</option>${CONDITIONS.map(c=>`<option value="${c.key}">${c.key}</option>`).join('')}</select><div class="btns"><button class="light" type="button" onclick="hideResearcherControls()">Hide researcher controls</button><button class="secondary" type="button" onclick="requestResearcherAccess('results')">Open results</button></div></div>
+<div class="btns"><button onclick="startStudy()">Begin study</button><button class="light" onclick="renderConsent()">Back to consent</button></div>`);}
+window.renderStart=renderStart;
+window.openResearcherControls=function(){if(researcherUnlocked){$('researcherSetup').classList.remove('hidden');return;}requestResearcherAccess('setup');};
+window.hideResearcherControls=function(){const p=$('researcherSetup');if(p)p.classList.add('hidden');};
+function requestResearcherAccess(action){pendingAction=action;modalRoot.innerHTML=`<div class="modalBackdrop"><div class="modal"><h2>Researcher access</h2><p>Enter the researcher password.</p><label for="adminCode">Password</label><input id="adminCode" type="password" placeholder="Enter password"><div class="btns"><button onclick="checkResearcherLogin()">Unlock</button><button class="light" onclick="closeResearcherModal()">Cancel</button></div></div></div>`;setTimeout(()=>{const x=$('adminCode');if(x)x.focus();},0)}
+window.requestResearcherAccess=requestResearcherAccess;
+window.closeResearcherModal=function(){modalRoot.innerHTML='';};
+window.checkResearcherLogin=function(){const input=$('adminCode');if(!input||input.value.trim()!==ADMIN_CODE){alert('Incorrect password.');return;}researcherUnlocked=true;modalRoot.innerHTML='';if(pendingAction==='setup'){const p=$('researcherSetup');if(p)p.classList.remove('hidden');}else{renderResults();}};
+window.startStudy=function(){const participantName=$('participantName').value.trim(), group=$('group').value.trim(), ageGroup=$('ageGroup').value;if(!participantName||!group||!ageGroup){alert('Please enter participant name, group and age group before starting.');return;}const override=researcherUnlocked&&$('conditionOverride')?$('conditionOverride').value:'auto';state.participantName=participantName;state.group=group;state.ageGroup=ageGroup;state.condition=override==='auto'?randomCondition():CONDITIONS.find(c=>c.key===override);state.trial=0;state.responses=[];renderVideo();};
+function progressDots(){return `<div class="progress">${VIDEOS.map((_,i)=>`<div class="dot ${i<=state.trial?'active':''}"></div>`).join('')}</div>`;}
+function renderVideo(){state.videoEnded=false;const videoFile=VIDEOS[state.trial];card(`Video ${state.trial+1} of ${VIDEOS.length}`,`${progressDots()}<p>Please watch the video once. Do not discuss it with anyone.</p><video id="vid" controls preload="auto" controlsList="nodownload noplaybackrate"><source src="${videoFile}" type="video/mp4">Your browser cannot play this video. Check that ${videoFile} is in the same folder as index.html.</video><div id="videoWarning" class="notice dangerBox hidden" style="margin-top:14px">The browser could not load this video. Check that <strong>${videoFile}</strong> is in the same folder and is named exactly correctly.</div><div class="btns"><button id="continueBtn" disabled onclick="renderQuestions()">Continue to questions</button></div>`);const vid=$('vid');vid.addEventListener('ended',()=>{state.videoEnded=true;$('continueBtn').disabled=false;});vid.addEventListener('error',()=>{$('videoWarning').classList.remove('hidden');});}
+window.renderQuestions=function(){if(!state.videoEnded){alert('Please watch the full video first.');return;}const phrase=state.condition.phrase;card(`Questions for Video ${state.trial+1}`,`${progressDots()}<p class="muted">Answer independently. Do not go back to the video.</p><label for="freeRecall">1. Please describe the accident you have just seen in as much detail as possible.</label><textarea id="freeRecall"></textarea><label for="vehicles">2. How many vehicles were involved in the accident?</label><input id="vehicles" type="number" min="0" step="1"><label for="location">3. Where did the accident take place?</label><select id="location"><option value="">Select...</option><option>Junction / intersection</option><option>Residential street</option><option>Main road</option><option>Car park</option><option>Other</option><option>Not sure</option></select>${radioBlock('pedestrians','4. Were there any pedestrians visible?',['Yes','No','Not sure'])}${radioBlock('twoWheelers','5. Were there any bicycles, scooters, or motorcycles visible?',['Yes','No','Not sure'])}${radioBlock('directionChange','6. Did either vehicle change direction before the collision?',['Yes','No','Not sure'])}${radioBlock('completeStop','7. Did the vehicles come to a complete stop after the collision?',['Yes','No','Not sure'])}${radioBlock('traffic','8. How busy was the road?',['Very quiet','Quiet','Moderate traffic','Busy','Very busy'])}${radioBlock('confidence','9. How confident are you in your memory of the accident?',['Very unconfident','Unconfident','Neutral','Confident','Very confident'])}<h2>10. Speed estimate</h2><p><strong>About how fast were the cars going when they ${esc(phrase)} each other?</strong></p><div class="row3"><div><label for="speed">Speed estimate</label><input id="speed" type="number" min="0" step="0.1" placeholder="Enter number only"></div><div><label for="speedUnit">Unit</label><select id="speedUnit"><option value="mph">mph</option><option value="kmh">km/h</option></select></div><div><button onclick="saveTrial()">Submit answers</button></div></div>`);};
+function radioBlock(name,label,opts){return `<label>${label}</label><div class="radioGrid">${opts.map(o=>`<label class="choice"><input type="radio" name="${name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;}
+function radioValue(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.value:'';}
+window.saveTrial=function(){const required=['pedestrians','twoWheelers','directionChange','completeStop','traffic','confidence'];if(!$('freeRecall').value.trim()||!$('vehicles').value||!$('location').value||!$('speed').value){alert('Please answer all questions before submitting.');return;}for(const r of required){if(!radioValue(r)){alert('Please answer all questions before submitting.');return;}}const speed=Number($('speed').value);if(!Number.isFinite(speed)||speed<0){alert('Please enter a valid speed estimate.');return;}const unit=$('speedUnit').value;const speedMph=unit==='kmh'?speed/KMH_PER_MPH:speed;state.responses.push({video:state.trial+1,videoFile:VIDEOS[state.trial],freeRecall:$('freeRecall').value.trim(),vehicles:$('vehicles').value,location:$('location').value,pedestrians:radioValue('pedestrians'),twoWheelers:radioValue('twoWheelers'),directionChange:radioValue('directionChange'),completeStop:radioValue('completeStop'),traffic:radioValue('traffic'),confidence:radioValue('confidence'),speedEntered:speed,speedUnit:unit==='kmh'?'km/h':'mph',speedMph:Number(speedMph.toFixed(3)),criticalPhrase:state.condition.phrase});if(state.trial<VIDEOS.length-1){state.trial++;renderVideo();}else{finishStudy();}};
+async function finishStudy(){
+ const session={participantId:state.participantId,participantName:state.participantName,group:state.group,ageGroup:state.ageGroup,consentDate:state.consentDate,parentConsentConfirmed:state.parentConsentConfirmed,researcherName:state.researcherName||'',researcherContact:state.researcherContact||'',conditionKey:state.condition.key,conditionPhrase:state.condition.phrase,startedLocal:new Date().toLocaleString(),savedISO:new Date().toISOString(),responses:state.responses};
+ card('Saving responses',`<div class="notice"><p>Please keep this page open while your responses are saved.</p></div>`);
+ try{await addResult(session);}catch(e){return;}
+ card('Thank you',`<div class="notice success"><p>Your responses have been saved${cloudReady()?' to the shared database':''}.</p></div><h2>Debrief</h2><p>This study investigated whether the wording of a question can influence memory. Different participants were asked a similar question using different verbs, such as “smashed”, “hit”, or “contacted”. The purpose was to see whether stronger wording affected estimates of speed.</p><p>Please do not discuss the details of this study with anyone who has not yet taken part.</p><div class="btns"><button onclick="renderConsent()">Start next participant</button><button class="light" onclick="requestResearcherAccess('results')">Researcher: access results</button></div>`);
+}
+function flattenResults(rows){const out=[];rows.forEach(s=>{const meanSpeed=mean((s.responses||[]).map(r=>Number(r.speedMph)).filter(Number.isFinite));(s.responses||[]).forEach(r=>out.push({participantName:s.participantName,participantId:s.participantId,group:s.group,ageGroup:s.ageGroup,consentDate:s.consentDate,parentConsentConfirmed:s.parentConsentConfirmed?'Yes':'No',researcherName:s.researcherName||'',researcherContact:s.researcherContact||'',condition:s.conditionKey,conditionPhrase:s.conditionPhrase,participantMeanMph:Number(meanSpeed.toFixed(3)),video:r.video,freeRecall:r.freeRecall,vehicles:r.vehicles,location:r.location,pedestrians:r.pedestrians,twoWheelers:r.twoWheelers,directionChange:r.directionChange,completeStop:r.completeStop,traffic:r.traffic,confidence:r.confidence,speedEntered:r.speedEntered,speedUnit:r.speedUnit,speedMph:r.speedMph,startedLocal:s.startedLocal,savedISO:s.savedISO}));});return out;}
+function participantMeans(rows){return rows.map(s=>{const speeds=(s.responses||[]).map(r=>Number(r.speedMph)).filter(Number.isFinite);return{participantName:s.participantName,participantId:s.participantId,group:s.group,condition:s.conditionKey,meanSpeed:mean(speeds),nTrials:speeds.length};}).filter(x=>Number.isFinite(x.meanSpeed));}
+function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;}function sd(a){if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1));}function fmt(x,d=2){return Number.isFinite(x)?Number(x).toFixed(d):'—';}
+function normalCDF(x){return .5*(1+erf(x/Math.SQRT2));}function erf(x){const sign=x<0?-1:1;x=Math.abs(x);const a1=.254829592,a2=-.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=.3275911;const t=1/(1+p*x);const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);return sign*y;}function tPApprox(t,df){if(!Number.isFinite(t)||!Number.isFinite(df)||df<=0)return NaN;return 2*(1-normalCDF(Math.abs(t)));}
+function welch(a,b){if(a.length<2||b.length<2)return null;const ma=mean(a),mb=mean(b),sa=sd(a),sb=sd(b),na=a.length,nb=b.length;const se=Math.sqrt(sa*sa/na+sb*sb/nb);if(!se)return null;const t=(ma-mb)/se;const df=(sa*sa/na+sb*sb/nb)**2/((sa*sa/na)**2/(na-1)+(sb*sb/nb)**2/(nb-1));return{diff:ma-mb,t,df,p:tPApprox(t,df)};}
+function anova(groups){const vals=Object.values(groups).filter(g=>g.length>0);const k=vals.length,N=vals.reduce((s,g)=>s+g.length,0);if(k<2||N<=k)return null;const all=vals.flat(),grand=mean(all);let ssb=0,ssw=0;vals.forEach(g=>{const m=mean(g);ssb+=g.length*(m-grand)**2;g.forEach(x=>ssw+=(x-m)**2);});const dfb=k-1,dfw=N-k,msb=ssb/dfb,msw=ssw/dfw;if(msw===0)return null;const F=msb/msw;return{F,dfb,dfw,p:Math.exp(-.5*F),eta2:ssb/(ssb+ssw)};}
+window.renderResults=async function(){if(!researcherUnlocked){requestResearcherAccess('results');return;}card('Researcher results',`<p>Loading results...</p>`);const rows=await getResults(), flat=flattenResults(rows), pmeans=participantMeans(rows);const grouped={};CONDITIONS.forEach(c=>grouped[c.key]=[]);pmeans.forEach(p=>{if(grouped[p.condition])grouped[p.condition].push(p.meanSpeed);});const desc=CONDITIONS.map(c=>{const arr=grouped[c.key]||[];return{condition:c.key,n:arr.length,mean:mean(arr),sd:sd(arr),min:arr.length?Math.min(...arr):NaN,max:arr.length?Math.max(...arr):NaN};});const aov=anova(grouped), t1=welch(grouped.smashed||[],grouped.hit||[]), t2=welch(grouped.smashed||[],grouped.contacted||[]);card('Researcher results',`<p><strong>Participants:</strong> ${rows.length}. <strong>Participant-level data points for statistics:</strong> ${pmeans.length}. <strong>Storage:</strong> ${cloudReady()?'shared database':'this browser only'}.</p><div class="btns"><button onclick="downloadCSV()">Download CSV</button><button class="secondary" onclick="downloadJSON()">Download JSON backup</button><button class="light" onclick="renderConsent()">Back to start</button><button class="warn" onclick="clearAllResults()">Clear stored results</button></div><div class="grid2"><div><h2>Mean speed by condition</h2><canvas id="barChart" height="280"></canvas></div><div><h2>Participant mean speeds</h2><canvas id="dotChart" height="280"></canvas></div></div><h2>Descriptive statistics</h2><table><thead><tr><th>Condition</th><th>n</th><th>Mean mph</th><th>SD</th><th>Min</th><th>Max</th></tr></thead><tbody>${desc.map(d=>`<tr><td>${d.condition}</td><td>${d.n}</td><td>${fmt(d.mean)}</td><td>${fmt(d.sd)}</td><td>${fmt(d.min)}</td><td>${fmt(d.max)}</td></tr>`).join('')}</tbody></table><h2>Inferential statistics</h2>${aov?`<p><span class="pill">One-way ANOVA</span> <strong>F</strong>(${aov.dfb}, ${aov.dfw}) = ${fmt(aov.F,3)}, <strong>p</strong> ≈ ${fmt(aov.p,4)}, η² = ${fmt(aov.eta2,3)}.</p>`:`<p class="muted">ANOVA needs at least two verb conditions with enough participant-level data.</p>`}<h3>Exploratory Welch t-tests</h3><table><thead><tr><th>Comparison</th><th>Mean difference, mph</th><th>t</th><th>df</th><th>p approx.</th></tr></thead><tbody>${ttestRow('smashed vs hit',t1)}${ttestRow('smashed vs contacted',t2)}</tbody></table><h2>All responses</h2><div style="max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:10px"><table style="margin-top:0"><thead><tr><th>Name</th><th>Participant ID</th><th>Group</th><th>Age group</th><th>Consent date</th><th>Condition</th><th>Video</th><th>Entered speed</th><th>Unit</th><th>Speed mph</th><th>Confidence</th><th>Free recall</th></tr></thead><tbody>${flat.map(r=>`<tr><td>${esc(r.participantName)}</td><td>${esc(r.participantId)}</td><td>${esc(r.group)}</td><td>${esc(r.ageGroup)}</td><td>${esc(r.consentDate)}</td><td>${esc(r.condition)}</td><td>${esc(r.video)}</td><td>${esc(r.speedEntered)}</td><td>${esc(r.speedUnit)}</td><td>${fmt(r.speedMph)}</td><td>${esc(r.confidence)}</td><td>${esc(r.freeRecall)}</td></tr>`).join('')||'<tr><td colspan="12">No results yet.</td></tr>'}</tbody></table></div>`);drawBarChart('barChart',desc);drawDotChart('dotChart',grouped);};
+function ttestRow(label,res){return res?`<tr><td>${label}</td><td>${fmt(res.diff)}</td><td>${fmt(res.t,3)}</td><td>${fmt(res.df,1)}</td><td>${fmt(res.p,4)}</td></tr>`:`<tr><td>${label}</td><td colspan="4">Not enough data</td></tr>`;}
+function drawBarChart(id,desc){const c=$(id);if(!c)return;const ctx=c.getContext('2d'),W=c.clientWidth||500,H=Number(c.getAttribute('height'));c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.clearRect(0,0,W,H);const pad=46,base=H-pad,top=20,vals=desc.map(d=>Number.isFinite(d.mean)?d.mean:0),maxY=Math.max(10,...vals)*1.2;ctx.strokeStyle='#d1d5db';ctx.fillStyle='#6b7280';ctx.font='12px Arial';for(let i=0;i<=5;i++){const y=base-(base-top)*(i/5),val=maxY*i/5;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-12,y);ctx.stroke();ctx.fillText(val.toFixed(0),8,y+4);}const gap=12,bw=(W-pad-24-gap*(desc.length-1))/desc.length;desc.forEach((d,i)=>{const x=pad+i*(bw+gap),barH=Number.isFinite(d.mean)?(base-top)*d.mean/maxY:0,y=base-barH;ctx.fillStyle='#1f4e79';ctx.fillRect(x,y,bw,barH);ctx.fillStyle='#111827';ctx.fillText(d.condition,x+2,H-18);ctx.fillText('n='+d.n,x+2,H-4);});}
+function drawDotChart(id,grouped){const c=$(id);if(!c)return;const ctx=c.getContext('2d'),W=c.clientWidth||500,H=Number(c.getAttribute('height'));c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.clearRect(0,0,W,H);const pad=46,base=H-pad,top=20,all=Object.values(grouped).flat(),maxY=Math.max(10,...all)*1.2;ctx.strokeStyle='#d1d5db';ctx.fillStyle='#6b7280';ctx.font='12px Arial';for(let i=0;i<=5;i++){const y=base-(base-top)*(i/5),val=maxY*i/5;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-12,y);ctx.stroke();ctx.fillText(val.toFixed(0),8,y+4);}const step=(W-pad-24)/CONDITIONS.length;CONDITIONS.forEach((cond,i)=>{const x=pad+step*(i+.5),arr=grouped[cond.key]||[];ctx.strokeStyle='#9ca3af';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,base);ctx.stroke();arr.forEach((v,j)=>{const jitter=((j%7)-3)*4,y=base-(base-top)*v/maxY;ctx.fillStyle='#1f4e79';ctx.beginPath();ctx.arc(x+jitter,y,4,0,Math.PI*2);ctx.fill();});const m=mean(arr);if(Number.isFinite(m)){const y=base-(base-top)*m/maxY;ctx.strokeStyle='#8a1f11';ctx.beginPath();ctx.moveTo(x-22,y);ctx.lineTo(x+22,y);ctx.stroke();}ctx.fillStyle='#111827';ctx.fillText(cond.key,x-24,H-18);});}
+function toCSV(rows){if(!rows.length)return'';const headers=Object.keys(rows[0]);const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return headers.join(',')+'\n'+rows.map(r=>headers.map(h=>q(r[h])).join(',')).join('\n');}
+function downloadBlob(filename,text,type){const blob=new Blob([text],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},500);}
+window.downloadCSV=async function(){downloadBlob('loftus_palmer_results.csv',toCSV(flattenResults(await getResults())),'text/csv;charset=utf-8');};
+window.downloadJSON=async function(){downloadBlob('loftus_palmer_results_backup.json',JSON.stringify(await getResults(),null,2),'application/json;charset=utf-8');};
+window.clearAllResults=async function(){if(confirm(`This will delete all stored results ${cloudReady()?'in the shared database':'in this browser'}. Download the CSV first. Continue?`)){await saveResults([]);renderResults();}};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='r')requestResearcherAccess('results');});
+renderConsent();
+})();
+</script>
+</body>
+</html>
